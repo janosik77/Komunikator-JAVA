@@ -5,11 +5,12 @@ import komunikator.serwer.KomunikatorDatabase;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-
+// Klasa odpowiedzialna za autoryzacje użytkownika w bazie danych
 public class Authenticator {
 
     private KomunikatorDatabase database;
 
+    // Konstruktor klasy przyjmujący jako argument obiekt komunikatora bazy danych
     public Authenticator(KomunikatorDatabase database) {
         this.database = database;
     }

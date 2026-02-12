@@ -1,11 +1,13 @@
 package komunikator.klient;
 
+import komunikator.klient.observer.Observer;
+import komunikator.klient.observer.Subscriber;
+
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
-public class LoginDialog extends JDialog {
+//Ta klasa tworzy okienko logowania i obsługuje logowanie użytkownika
+public class LoginDialog extends JDialog implements Subscriber {
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JButton loginButton;
@@ -13,6 +15,8 @@ public class LoginDialog extends JDialog {
 
     public LoginDialog(Frame parent) {
         super(parent, "Login", true);
+        //Dodaj ten obiekt jako subskrybenta obserwatora
+        observer.attachSubscriber(this);
 
         JPanel panel = new JPanel(new GridBagLayout());
         GridBagConstraints cs = new GridBagConstraints();
@@ -74,18 +78,63 @@ public class LoginDialog extends JDialog {
             }
         });
     }
+    //Tworzy listener dla przycisku logowania z obsługą zdarzenia kliknięcia
+    private void createListener () {
 
+        loginButton.addActionListener((event) -> {
+            try {
+                if (authenticate(usernameField.getText(), new String(passwordField.getPassword()))) {
+                    succeeded = true;
+                    dispose();
+                } else {
+                    JOptionPane.showMessageDialog(LoginDialog.this,
+                            "Invalid username or password",
+                            "Login",
+                            JOptionPane.ERROR_MESSAGE);
+                    usernameField.setText("");
+                    passwordField.setText("");
+                    succeeded = false;
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+
+    //Zwraca informację o tym, czy logowanie się powiodło do metody głównej main dzieki czemu można zdecydować
+    // czy wyświetlić panel główny czy nie
     public boolean isSucceeded() {
         return succeeded;
     }
 
-    private boolean authenticate(String username, String password) {
-        // Tu należy dodać rzeczywistą logikę autoryzacji
-        return "user".equals(username) && "password".equals(password);
+    //Metoda autoryzująca użytkownika, metoda ta wysyła do serwera dane logowania i oczekuje na odpowiedź, poprzez
+    // utworzenie nowego wątku ServerHandler, który będzie obserwował odpowiedzi serwera oraz
+    // utworzenie obiektu ClientConnection, który będzie odpowiedzialny za wysyłanie danych do serwera
+    private boolean authenticate(String username, String password) throws Exception {
 
-        // pobranie friendsow  - czyli ich dane jak username i idiki
+        this.clientConnection = new ClientConnection(username, password);
+        clientConnection.sendCredentials();
 
+        this.serverhandler = new ServerHandler(clientConnection.in);
+        serverhandler.start();
 
+        synchronized (serverhandler) {
+            serverhandler.wait();
+        }
+        if(!firstResponse) {
+            this.username = clientConnection.getLogin();
+            return true;
+        }
+        return false;
+    }
 
+    //Metoda wywoływana przez obserwatora, w przypadku odpowiedzi serwera
+    //Jeśli odpowiedź jest równa "OK" to znaczy, że logowanie się powiodło
+    @Override
+    public void prompt(String response) {
+        if (response.equals("OK")) {
+            System.out.println("Login successful");
+            firstResponse = false;
+        }
     }
 }

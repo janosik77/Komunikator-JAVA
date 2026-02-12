@@ -8,7 +8,7 @@ public class GetAllFriends {
 
     private KomunikatorDatabase komunikatorDatabase;
 
-
+    //Konstruktor inicjalizujący pole z komunikatorem do bazy danych
     public GetAllFriends(KomunikatorDatabase komunikatorDatabase) {
         this.komunikatorDatabase = komunikatorDatabase;
     }

@@ -3,6 +3,7 @@ package komunikator.serwer;
 import java.sql.Connection;
 import java.sql.DriverManager;
 
+// Klasa DatabaseInstance jest singletonem, przechowuje połączenie z bazą danych
 public class DatabaseInstance {
 
     private Connection connection;

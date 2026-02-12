@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-
+// Główna klasa serwera, otwiera port 6000 i nasłuchuje na połączenia oraz tworzy nowe wątki dla każdego klienta
 public class ChatServer {
 
     private HashMap<Integer, ClientHandler> clients = new HashMap<>();
@@ -14,11 +14,8 @@ public class ChatServer {
     static Socket socket = null;
 
     public static void main(String[] args) {
-        ExecutorService service = Executors.newFixedThreadPool(10); // 10 wątków
-        try{
-            ServerSocket serverSocket = new ServerSocket(PORT);
-            service.submit(() -> {
-                while (true) {
+        try(ServerSocket serverSocket = new ServerSocket(PORT)){
+             while (true) {
                     try {
                         socket = serverSocket.accept();
                         ClientHandler clientHandler = new ClientHandler(socket);
@@ -28,7 +25,6 @@ public class ChatServer {
                         e.printStackTrace();
                     }
                 }
-            });
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
         }

@@ -1,9 +1,13 @@
 package komunikator.serwer;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+/**
+ * Klasa odpowiedzialna za komunikację z bazą danych.
+ */
 public class KomunikatorDatabase {
 
 
@@ -14,92 +18,48 @@ public class KomunikatorDatabase {
         this.databaseInstance = DatabaseInstance.getInstance();
     }
 
+    //Metoda usuwająca znajomego z bazdy danych
+    public int removeFriend(int userId, int friendId) throws SQLException {
+        PreparedStatement statement = this.databaseInstance.connection().prepareStatement(
+                "DELETE FROM friends WHERE user_id = ? AND friend_id = ?"
+        );
+        statement.setInt(1, userId);
+        statement.setInt(2, friendId);
 
-    public void getAll(String tableName) throws SQLException {
-        Statement statement = this.databaseInstance.connection().createStatement();
-        ResultSet set = statement.executeQuery(String.format("SELECT * FROM %s", tableName));
-
-        set.next();
-
-        System.out.println(set.getInt("id"));
-        System.out.println(set.getString("name"));
+        return statement.executeUpdate();
     }
+    //Metoda dodająca znajomego do bazy danych
+    public void addFriend(int userId, int friendId) throws SQLException {
+        PreparedStatement statement = this.databaseInstance.connection().prepareStatement(
+                "INSERT INTO friends (user_id, friend_id) VALUES (?, ?)"
+        );
+        statement.setInt(1, userId);
+        statement.setInt(2, friendId);
 
-    public ResultSet getById(String tableName, int id) throws SQLException {
-        Statement statement = this.databaseInstance.connection().createStatement();
-        ResultSet set = statement.executeQuery(String.format("SELECT * FROM %s WHERE id = %d", tableName, id));
-
-        set.next();
-        return set;
+        statement.executeUpdate();
     }
+    // Metoda szukająca użytkownika po loginie
+    public ResultSet findByUsername(String username) throws SQLException {
+        PreparedStatement statement = this.databaseInstance.connection().prepareStatement(
+                "SELECT * FROM users WHERE login = ?"
+        );
+        statement.setString(1, username);
 
-    public ResultSet getByUsernameFromUser(String username) throws SQLException {
-        Statement statement = this.databaseInstance.connection().createStatement();
-        ResultSet set = statement.executeQuery(String.format("SELECT * FROM user WHERE login = %s", username));
-        set.next();
-
-        return set;
+        return statement.executeQuery();
     }
-
-//    public ResultSet getAllMessages(int userId) throws SQLException {
-//        Statement statement = this.databaseInstance.connection().createStatement();
-//        ResultSet set = statement.executeQuery(String.format("SELECT m.content, m.timestamp AS date_msg, u2.login FROM messages m " +
-//                "JOIN chathistory ch ON m.chat_history_id = ch.id " +
-//                "JOIN users u1 ON ch.conversant_1_id = u1.id " +
-//                "JOIN users u2 ON ch.conversant_2_id = u2.id " +
-//                "WHERE u1.id = %d OR u2.id = %d", userId, userId));
-//        set.next();
-//
-//        return set;
-//    }
-
-    public ResultSet getAllMessagesByFriendIds(int userId, int friendId) throws SQLException {
-        Statement statement = this.databaseInstance.connection().createStatement();
-        ResultSet set = statement.executeQuery(String.format(
-                "SELECT m.content, m.timestamp, " +
-                        "CASE " +
-                        "    WHEN ch.conversant_1_id = %d THEN u1.login " +
-                        "    WHEN ch.conversant_1_id = %d THEN u1.login " +
-                        "    ELSE u2.login " +
-                        "END AS sender_login, " +
-                        "CASE " +
-                        "    WHEN ch.conversant_1_id = %d THEN u2.login " +
-                        "    WHEN ch.conversant_1_id = %d THEN u2.login " +
-                        "    ELSE u1.login " +
-                        "END AS receiver_login " +
-                        "FROM messages m " +
-                        "JOIN chathistory ch ON m.chat_history_id = ch.id " +
-                        "JOIN users u1 ON ch.conversant_1_id = u1.id " +
-                        "JOIN users u2 ON ch.conversant_2_id = u2.id " +
-                        "WHERE (ch.conversant_1_id = %d AND ch.conversant_2_id = %d) " +
-                        "   OR (ch.conversant_1_id = %d AND ch.conversant_2_id = %d);",
-                userId, friendId, userId, friendId, userId, friendId, friendId, userId
-        ));
-        set.next();
-
-        return set;
-    }
-
+    //Metoda zwracająca wszystkich znajomych użytkownika po jego id
     public ResultSet getFriendsByuserId(int userId) throws SQLException {
-        Statement statement = this.databaseInstance.connection().createStatement();
-        ResultSet set = statement.executeQuery(String.format("SELECT u.login, u.id AS friend_id " +
-                "FROM friends f " +
-                "JOIN users u ON f.friend_id = u.id " +
-                "WHERE f.user_id = %d", userId));
-        set.next();
+        String sql = "SELECT u.id, u.login " +
+                "FROM users u " +
+                "JOIN friends f ON u.id = f.friend_id " +
+                "WHERE f.user_id = ?";
+        PreparedStatement statement = this.databaseInstance.connection()
+                .prepareStatement(sql);
 
-        return set;
+        statement.setInt(1, userId);
+
+
+        return statement.executeQuery();
     }
 
-
-
-    public ResultSet getDatabaseMetaData() throws SQLException {
-        return this.databaseInstance.connection().getMetaData().getTables(null, null, "%", new String[]{"TABLE"});
-    }
-
-    public void addMessage(String content, int senderId, int receiverId) {
-
-
-
-    }
 }

@@ -1,43 +1,46 @@
 package komunikator.klient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import komunikator.resReqBuilders.Message;
 
 import java.io.*;
 import java.net.Socket;
 
-public class ClientConnection extends Thread {
+// Klasa ClientConnection odpowiada nawiązanie połączenia z serwerem i przesyłanie danych miedzy innymi autektykacja, wiadomości
+public class ClientConnection {
     private static final int PORT = 6000;
     private static final String HOST = "localhost";
-    private String LOGIN;
-    private String PASSWORD;
+    private static Socket socket;
+    private String login;
+    private String password;
 
-    public PrintWriter out;
-    public BufferedReader in;
+    public static  PrintWriter out;
+    public static BufferedReader in;
 
-
+    // konstruktor klasy ClientConnection
     public ClientConnection(String login, String password) {
+        this.login = login;
+        this.password = password;
         connectToServer();
-        this.LOGIN = login;
-        this.PASSWORD = password;
     }
-
+    // zamyka połączenie z serwerem
+    public static void closeConnection() throws IOException {
+        out.println("$LoggedOut$");
+        out.close();
+        in.close();
+        socket.close();
+    }
+    //
     private void connectToServer() {
         try {
-            Socket socket = new Socket(HOST, PORT);
+            this.socket = new Socket(HOST, PORT);
             System.out.println("Connected to server");
             createStreams(socket);
 
-            if(sendCredentials()) {
-                createStreams(socket);
-                ClientSession clientSession = new ClientSession(socket, this);
-            } else {
-                socket.close();
-                System.out.println("Connection closed");
-            }
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
-
+    // tworzy strumienie wejścia i wyjścia
     private void createStreams(Socket socket) {
         try {
             InputStream inStream = socket.getInputStream();
@@ -48,44 +51,48 @@ public class ClientConnection extends Thread {
             e.printStackTrace();
         }
     }
-
-    private boolean sendCredentials() {
+    // wysyła dane autoryzacyjne
+    public void sendCredentials() {
         ObjectMapper objectMapper = new ObjectMapper();
         String credentialsJson;
         try {
-            credentialsJson = objectMapper.writeValueAsString(new Credentials(this.LOGIN, this.PASSWORD));
+            credentialsJson = objectMapper.writeValueAsString(new Credentials(this.login, this.password));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+        out.println("$credentials$"+credentialsJson);
+    }
+    // wysyła krótką wiadomość dp serwera
+    public static void sendShortMessage(String message) {
+        out.println(message);
+    }
 
-        out.println(credentialsJson);
-        System.out.println(objectMapper);
-        boolean outCome = false;
-        try{
-        String response;
-            while((response = in.readLine()) != null) {
-                if(response.equals("OK")) {
-                    System.out.println("Logged in");
-                    outCome = true;
-                } else {
-                    System.out.println(response);
-                    outCome = false;
-                }
-            }
-            out.close();
-            in.close();
-
+    // wysyła wiadomość do serwera aby przekazał ją innemu klientowi
+    public static void sendMessageOtherClient(String message,String time, String login, String friend) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        String messagetoOtherClient;
+        try {
+            messagetoOtherClient = objectMapper.writeValueAsString(new Message(message,time,login,friend));
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException(e);
         }
-        return outCome;
+        out.println( "$message$" + messagetoOtherClient);
+    }
+
+    public String getLogin() {
+        return login;
     }
 }
 
+
+
+
+
+// Klasa tworzy obiekt Credentials, który przechowuje dane autoryzacyjne
 class Credentials {
     private String login;
     private String password;
-    public Credentials( String login, String password) {
+    public Credentials(String login, String password) {
         this.login = login;
         this.password = password;
     }
